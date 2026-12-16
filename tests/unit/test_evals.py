@@ -12,12 +12,18 @@ def test_datasets_have_expected_sizes_and_held_out_split() -> None:
     all_cases = load_summary_dataset(split="all")
     dev_cases = load_summary_dataset(split="dev")
     held_out = load_summary_dataset(split="held_out")
-    pairs = load_clustering_pairs()
+    all_pairs = load_clustering_pairs(split="all")
+    dev_pairs = load_clustering_pairs(split="dev")
+    held_pairs = load_clustering_pairs(split="held_out")
 
-    assert len(all_cases) == 40
+    assert len(all_cases) == 60
     assert len(dev_cases) == 32
-    assert len(held_out) == 8
-    assert len(pairs) == 50
+    assert len(held_out) == 28
+    assert len(all_pairs) == 50
+    assert len(dev_pairs) == 30
+    assert len(held_pairs) == 20
+    assert sum(1 for p in dev_pairs if p.same_story) == 15
+    assert sum(1 for p in held_pairs if p.same_story) == 10
 
 
 def test_offline_eval_suite_runs_and_improves_v1_to_v2(

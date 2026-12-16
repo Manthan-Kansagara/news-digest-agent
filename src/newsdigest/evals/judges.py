@@ -38,6 +38,7 @@ class ClusteringPair:
     text_a: str
     title_b: str
     text_b: str
+    split: str = "dev"
 
 
 @dataclass(slots=True)
@@ -83,15 +84,19 @@ def load_summary_dataset(
 
 def load_clustering_pairs(
     path: Path | None = None,
+    split: str = "all",
     limit: int | None = None,
 ) -> list[ClusteringPair]:
-    """Load hand-labeled story pairs for clustering precision/recall evaluation."""
+    """Load hand-labeled story pairs filtered by split ('dev', 'held_out', or 'all')."""
     target = path or (DATASETS_DIR / "clustering_pairs_v1.jsonl")
     pairs: list[ClusteringPair] = []
     for line in target.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         raw: dict[str, Any] = json.loads(line)
+        pair_split = str(raw.get("split", "dev"))
+        if split != "all" and pair_split != split:
+            continue
         pairs.append(
             ClusteringPair(
                 id=str(raw["id"]),
@@ -100,6 +105,7 @@ def load_clustering_pairs(
                 text_a=str(raw["text_a"]),
                 title_b=str(raw["title_b"]),
                 text_b=str(raw["text_b"]),
+                split=pair_split,
             )
         )
     return pairs[:limit] if limit is not None else pairs

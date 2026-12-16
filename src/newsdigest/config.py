@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     # Embeddings & story clustering
     embedding_model: str = "text-embedding-3-small"
     embedding_dimensions: int = Field(default=1536, ge=64)
-    cluster_similarity_threshold: float = Field(default=0.82, ge=0.0, le=1.0)
+    cluster_similarity_threshold: float = Field(default=0.74, ge=0.0, le=1.0)
     cluster_time_window_hours: int = Field(default=48, ge=1)
 
     # Email configuration

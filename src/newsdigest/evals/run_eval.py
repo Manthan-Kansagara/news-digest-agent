@@ -13,6 +13,7 @@ import hashlib
 import json
 import math
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 from newsdigest.config import get_settings
@@ -191,9 +192,9 @@ def run_summary_experiment(
     prompt_version: str,
     use_verify_graph: bool,
     verbose: bool = False,
+    max_workers: int = 1,
 ) -> EvalExperimentResult:
     """Evaluate one (model, prompt_version, verify_graph) configuration across cases."""
-    graph = build_summary_graph(llm_client=llm_client, verify=True) if use_verify_graph else None
     mode_tag = "graph+verify" if use_verify_graph else "direct"
     if verbose:
         print(
@@ -203,23 +204,22 @@ def run_summary_experiment(
             flush=True,
         )
 
-    faith_scores: list[float] = []
-    cov_scores: list[float] = []
-    concise_scores: list[float] = []
-    valid_count = 0
-    abstention_total = 0
-    abstention_correct = 0
-    total_cost = 0.0
     t_start = time.perf_counter()
 
-    for case in cases:
-        if verbose:
-            print(".", end="", flush=True)
+    def _eval_one(
+        case: SummaryEvalCase,
+    ) -> tuple[float, float, float, bool, int, int, float, float]:
+        item_t0 = time.perf_counter()
         article_in = make_article_input(case)
         output = None
         precomputed_faithfulness: float | None = None
+        cost = 0.0
+        schema_valid = False
+        abs_total = 0
+        abs_ok = 0
 
-        if use_verify_graph and graph is not None:
+        if use_verify_graph:
+            graph = build_summary_graph(llm_client=llm_client, verify=True)
             state = run_summary_graph(
                 graph=graph,
                 article=article_in,
@@ -227,47 +227,63 @@ def run_summary_experiment(
                 retry_prompt_version="summary_v2",
                 max_retries=1,
             )
-            total_cost += state["cost_estimate"]
+            cost += state["cost_estimate"]
             if state["summary_result"] is not None:
-                valid_count += 1
+                schema_valid = True
                 if state["status"] in {"ok", "insufficient_text"}:
                     output = state["summary_result"].output
             if state["judge_result"] is not None:
                 precomputed_faithfulness = float(state["judge_result"].output.score)
-            # If rejected by verify graph, fallback protects digest
             if state["status"] == "rejected":
-                faith_scores.append(1.0)
-                cov_scores.append(0.0)
-                concise_scores.append(1.0)
-                continue
+                return (1.0, 0.0, 1.0, schema_valid, 0, 0, cost, time.perf_counter() - item_t0)
         else:
             try:
                 res = llm_client.summarize(article_in, prompt_version_override=prompt_version)
-                valid_count += 1
+                schema_valid = True
                 output = res.output
-                total_cost += res.cost_estimate
+                cost += res.cost_estimate
             except SummaryGenerationError:
                 output = None
 
         if case.expected_status == "insufficient_text":
-            abstention_total += 1
+            abs_total = 1
             if output is not None and output.status == "insufficient_text":
-                abstention_correct += 1
+                abs_ok = 1
 
-        if precomputed_faithfulness is not None:
-            faith_scores.append(precomputed_faithfulness)
-        else:
-            faith_scores.append(score_faithfulness_item(case, output, llm_client))
-
+        faith = (
+            precomputed_faithfulness
+            if precomputed_faithfulness is not None
+            else score_faithfulness_item(case, output, llm_client)
+        )
         if output is not None and output.status == "ok":
-            cov_scores.append(score_coverage(output, case.key_facts))
-            concise_scores.append(score_conciseness(output))
+            cov = score_coverage(output, case.key_facts)
+            conc = score_conciseness(output)
         elif case.expected_status == "insufficient_text":
-            cov_scores.append(1.0)
-            concise_scores.append(1.0)
+            cov = 1.0
+            conc = 1.0
         else:
-            cov_scores.append(0.0)
-            concise_scores.append(0.0)
+            cov = 0.0
+            conc = 0.0
+
+        if verbose:
+            print(".", end="", flush=True)
+        latency = time.perf_counter() - item_t0
+        return (faith, cov, conc, schema_valid, abs_total, abs_ok, cost, latency)
+
+    if max_workers > 1 and len(cases) > 1:
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            item_results = list(pool.map(_eval_one, cases))
+    else:
+        item_results = [_eval_one(c) for c in cases]
+
+    faith_scores = [r[0] for r in item_results]
+    cov_scores = [r[1] for r in item_results]
+    concise_scores = [r[2] for r in item_results]
+    valid_count = sum(1 for r in item_results if r[3])
+    abstention_total = sum(r[4] for r in item_results)
+    abstention_correct = sum(r[5] for r in item_results)
+    total_cost = sum(r[6] for r in item_results)
+    item_latencies = [r[7] for r in item_results]
 
     n = len(cases) or 1
     elapsed = time.perf_counter() - t_start
@@ -286,7 +302,7 @@ def run_summary_experiment(
         abstention_accuracy=round(
             abstention_correct / abstention_total if abstention_total else 1.0, 4
         ),
-        avg_latency_s=round(elapsed / n, 3),
+        avg_latency_s=round(sum(item_latencies) / n, 3),
         total_cost_usd=round(total_cost, 6),
     )
 
@@ -315,11 +331,14 @@ def run_eval_suite(
     offline: bool = False,
     save_to_db: bool = True,
     verbose: bool = False,
+    cluster_threshold: float | None = None,
+    max_workers: int | None = None,
 ) -> tuple[list[EvalExperimentResult], dict[str, float]]:
     """Run prompt/model/graph experiments and clustering evaluation."""
     settings = get_settings()
     cases = load_summary_dataset(split=split, limit=limit)
-    pairs = load_clustering_pairs(limit=limit * 2 if limit else None)
+    pairs = load_clustering_pairs(split=split, limit=limit * 2 if limit else None)
+    workers = max_workers if max_workers is not None else (1 if offline else 4)
 
     results: list[EvalExperimentResult] = []
     for model in models:
@@ -353,6 +372,7 @@ def run_eval_suite(
                     prompt_version=prompt_ver,
                     use_verify_graph=False,
                     verbose=verbose,
+                    max_workers=workers,
                 )
             )
             if prompt_ver == prompts[-1]:
@@ -363,6 +383,7 @@ def run_eval_suite(
                         prompt_version=prompt_ver,
                         use_verify_graph=True,
                         verbose=verbose,
+                        max_workers=workers,
                     )
                 )
 
@@ -372,11 +393,16 @@ def run_eval_suite(
         else OpenAIEmbeddingClient(api_key=settings.llm_api_key, model=settings.embedding_model)
     )
     if verbose:
-        print(f"Running clustering eval ({len(pairs)} pairs)...", flush=True)
+        print(f"Running clustering eval ({len(pairs)} pairs, split={split})...", flush=True)
+    effective_threshold = (
+        cluster_threshold
+        if cluster_threshold is not None
+        else (0.35 if offline else settings.cluster_similarity_threshold)
+    )
     clustering_metrics = evaluate_clustering_pairs(
         pairs=pairs,
         embedder=embedder,
-        threshold=0.35 if offline else settings.cluster_similarity_threshold,
+        threshold=effective_threshold,
     )
 
     if save_to_db:
@@ -408,7 +434,7 @@ def run_eval_suite(
             session.add(
                 EvalRun(
                     name="clustering_pairs_v1",
-                    dataset_version="clustering_pairs_v1",
+                    dataset_version=f"clustering_pairs_v1:{split}",
                     prompt_version="n/a",
                     model=embedder.model_name,
                     metrics=clustering_metrics,
@@ -574,7 +600,13 @@ def main() -> None:
     parser.add_argument(
         "--tune-clustering",
         action="store_true",
-        help="Embed clustering_pairs_v1 once and sweep similarity thresholds.",
+        help="Embed clustering pairs once and sweep similarity thresholds (defaults to dev split).",
+    )
+    parser.add_argument(
+        "--threshold",
+        type=float,
+        default=None,
+        help="Override clustering cosine threshold when evaluating.",
     )
     parser.add_argument(
         "--eval-rag",
@@ -591,14 +623,18 @@ def main() -> None:
 
     if args.tune_clustering:
         settings = get_settings()
-        pairs = load_clustering_pairs(limit=args.limit)
+        tune_split = "dev" if args.split == "held_out" else args.split
+        pairs = load_clustering_pairs(split=tune_split, limit=args.limit)
         embedder: EmbeddingClient = (
             OfflineBoWEmbedder()
             if args.offline
             else OpenAIEmbeddingClient(api_key=settings.llm_api_key, model=settings.embedding_model)
         )
         rows = tune_clustering_thresholds(pairs=pairs, embedder=embedder)
-        print(f"\n=== Clustering Threshold Sweep ({len(pairs)} pairs, {embedder.model_name}) ===")
+        print(
+            f"\n=== Clustering Threshold Sweep "
+            f"({len(pairs)} {tune_split} pairs, {embedder.model_name}) ==="
+        )
         print("| Threshold | TP | FP | FN | Precision | Recall | F1 |")
         print("|---:|---:|---:|---:|---:|---:|---:|")
         for r in rows:
@@ -621,6 +657,7 @@ def main() -> None:
         offline=args.offline,
         save_to_db=not args.no_save,
         verbose=True,
+        cluster_threshold=args.threshold,
     )
     print("\n=== Summarization Evaluation ===")
     print(format_comparison_table(results))

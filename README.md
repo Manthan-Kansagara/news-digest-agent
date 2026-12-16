@@ -24,19 +24,19 @@ A full-stack personal news briefing app that turns your chosen websites and feed
 
 ## Evaluation Results
 
-Live evaluation on the `held_out` split (`summaries_v1.jsonl`, `--limit 4`) comparing `gpt-6-luna` and `gpt-5.6-luna` across `summary_v1`, `summary_v2`, and the LangGraph verify-retry pipeline:
+Live evaluation across the **28-article `held_out` split** (`summaries_v1.jsonl`: `60` labeled articles total — `32 dev`, `28 held_out`), comparing `gpt-6-luna` and `gpt-5.6-luna` across `summary_v1`, `summary_v2`, and the LangGraph verify-retry pipeline:
 
 | Experiment | Faithfulness | Coverage | Conciseness | Schema Valid | Abstention | Avg Latency (s) | Cost (USD) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `gpt-6-luna` (`summary_v1`, direct) | 95.0% | 66.7% | 100.0% | 100.0% | 100.0% | 12.218 | $0.00034 |
-| `gpt-6-luna` (`summary_v2`, direct) | 93.8% | 100.0% | 100.0% | 100.0% | 100.0% | 5.680 | $0.00042 |
-| `gpt-6-luna` (`summary_v2`, `graph+verify`) | 100.0% | 75.0% | 100.0% | 100.0% | 100.0% | 8.317 | $0.00307 |
-| `gpt-5.6-luna` (`summary_v1`, direct) | 90.8% | 91.7% | 100.0% | 100.0% | 100.0% | 8.084 | $0.00097 |
-| `gpt-5.6-luna` (`summary_v2`, direct) | 95.0% | 100.0% | 100.0% | 100.0% | 100.0% | 6.721 | $0.00112 |
-| `gpt-5.6-luna` (`summary_v2`, `graph+verify`) | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 6.954 | $0.00282 |
+| `gpt-6-luna` (`summary_v1`, direct) | 89.2% | 77.4% | 100.0% | 100.0% | 100.0% | 6.517 | $0.00259 |
+| `gpt-6-luna` (`summary_v2`, direct) | 94.0% | 98.8% | 100.0% | 100.0% | 100.0% | 6.438 | $0.00335 |
+| `gpt-6-luna` (`summary_v2`, `graph+verify`) | 97.7% | 96.4% | 100.0% | 100.0% | 100.0% | 6.918 | $0.01761 |
+| `gpt-5.6-luna` (`summary_v1`, direct) | 82.3% | 83.3% | 100.0% | 100.0% | 100.0% | 7.174 | $0.00605 |
+| `gpt-5.6-luna` (`summary_v2`, direct) | 90.5% | 100.0% | 100.0% | 100.0% | 100.0% | 7.152 | $0.00710 |
+| `gpt-5.6-luna` (`summary_v2`, `graph+verify`) | 94.2% | 85.7% | 100.0% | 100.0% | 100.0% | 8.931 | $0.02737 |
 
-- **Clustering (`text-embedding-3-small`, `threshold=0.82`):** **100.0% precision**, **50.0% recall**, **66.7% F1**
-- **Archive Q&A (`archive_qa_v1.jsonl`, 30 questions, offline benchmark):** **100.0% source hit rate**, **85.0% answer correctness**, **90.0% abstention accuracy**
+- **Clustering (`text-embedding-3-small`, 30 `dev` pairs tuned -> 20 unseen `held_out` pairs):** Tuning on the `30` `dev` pairs selected cosine threshold **`0.74`** (`100.0%` precision, `100.0%` recall, `100.0%` F1 on `dev`). Evaluated on the **20 unseen `held_out` test pairs** (`10` same-story, `10` different), `threshold=0.74` achieved **100.0% precision**, **70.0% recall**, **82.35% F1** (improving over `30.0%` recall / `46.15%` F1 at `0.82`).
+- **Archive Q&A (`archive_qa_v1.jsonl`, 30 questions, live `text-embedding-3-small` + `gpt-6-luna`):** **100.0% source hit rate**, **100.0% answer correctness**, **100.0% abstention accuracy**.
 
 Run evaluations yourself:
 
@@ -46,8 +46,9 @@ uv run python -m newsdigest.evals.run_eval --offline --split all --no-save
 uv run python -m newsdigest.evals.run_eval --eval-rag --offline
 
 # Live OpenAI evaluations
-uv run python -m newsdigest.evals.run_eval --models gpt-6-luna,gpt-5.6-luna --split held_out --limit 4
-uv run python -m newsdigest.evals.run_eval --tune-clustering
+uv run python -m newsdigest.evals.run_eval --tune-clustering --split dev
+uv run python -m newsdigest.evals.run_eval --models gpt-6-luna,gpt-5.6-luna --split held_out --threshold 0.74
+uv run python -m newsdigest.evals.run_eval --eval-rag
 ```
 
 ## Quickstart (Local)

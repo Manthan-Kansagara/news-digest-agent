@@ -1,0 +1,30 @@
+{"id": "q01", "answerable": true, "question": "What repo rate did the RBI hold steady in its policy vote?", "expected_source_id": "s02", "expected_keywords": ["6.25"]}
+{"id": "q02", "answerable": true, "question": "How much did SQLite 3.47 reduce multi-join query latency?", "expected_source_id": "s01", "expected_keywords": ["28"]}
+{"id": "q03", "answerable": true, "question": "What is Cloudflare Workers cold-start overhead after isolate pre-warming?", "expected_source_id": "s05", "expected_keywords": ["3"]}
+{"id": "q04", "answerable": true, "question": "Where did the Nifty 50 close after IT shares rallied?", "expected_source_id": "s06", "expected_keywords": ["25,412"]}
+{"id": "q05", "answerable": true, "question": "By what percentage did GitHub secret scanning push protection cut credential leaks?", "expected_source_id": "s07", "expected_keywords": ["82"]}
+{"id": "q06", "answerable": true, "question": "How much faster did uv 0.13 make Windows virtualenv creation on NTFS drives?", "expected_source_id": "s10", "expected_keywords": ["35"]}
+{"id": "q07", "answerable": true, "question": "What price per ounce did spot gold reach during its rebound?", "expected_source_id": "s11", "expected_keywords": ["2,685"]}
+{"id": "q08", "answerable": true, "question": "How many monthly transactions did UPI process in November?", "expected_source_id": "s15", "expected_keywords": ["17.2 billion"]}
+{"id": "q09", "answerable": true, "question": "What deposit facility rate did the European Central Bank set after its 25 bps cut?", "expected_source_id": "s18", "expected_keywords": ["2.75"]}
+{"id": "q10", "answerable": true, "question": "What p95 latency did pgvector 0.8 achieve on 1 million embeddings?", "expected_source_id": "s22", "expected_keywords": ["11 ms"]}
+{"id": "q11", "answerable": true, "question": "What minimum contract value did SEBI set for index derivatives?", "expected_source_id": "s23", "expected_keywords": ["15 lakh"]}
+{"id": "q12", "answerable": true, "question": "What assertion method did Playwright 1.49 introduce for accessibility trees?", "expected_source_id": "s24", "expected_keywords": ["toMatchAriaSnapshot"]}
+{"id": "q13", "answerable": true, "question": "How many barrels per day does OPEC+ plan to gradually restore?", "expected_source_id": "s27", "expected_keywords": ["180,000"]}
+{"id": "q14", "answerable": true, "question": "How long can Resend callers safely retry requests with an Idempotency-Key?", "expected_source_id": "s29", "expected_keywords": ["24 hours"]}
+{"id": "q15", "answerable": true, "question": "What FY27 revenue growth forecast did Infosys give after Q3 deals?", "expected_source_id": "s32", "expected_keywords": ["4.5", "5.5"]}
+{"id": "q16", "answerable": true, "question": "What speedup did Python 3.14 beta show with Clang 19 tail-call dispatch?", "expected_source_id": "s33", "expected_keywords": ["11"]}
+{"id": "q17", "answerable": true, "question": "What level did India forex reserves climb to?", "expected_source_id": "s34", "expected_keywords": ["692.4"]}
+{"id": "q18", "answerable": true, "question": "What HTTP status code do MCP write tools return without an approval_reference token?", "expected_source_id": "s35", "expected_keywords": ["403"]}
+{"id": "q19", "answerable": true, "question": "How much idle WSL2 RAM did Docker Desktop 4.38 cut?", "expected_source_id": "s38", "expected_keywords": ["400 MB"]}
+{"id": "q20", "answerable": true, "question": "What Rust engine powers Tailwind CSS v4?", "expected_source_id": "s39", "expected_keywords": ["Oxide"]}
+{"id": "q21", "answerable": false, "question": "Who won the 2026 FIFA World Cup final?", "expected_source_id": null, "expected_keywords": []}
+{"id": "q22", "answerable": false, "question": "What is the launch price of the iPhone 18 Pro in Brazil?", "expected_source_id": null, "expected_keywords": []}
+{"id": "q23", "answerable": false, "question": "How many astronauts landed on Mars during the Artemis 5 mission?", "expected_source_id": null, "expected_keywords": []}
+{"id": "q24", "answerable": false, "question": "What quarterly dividend did Reliance Industries declare in October?", "expected_source_id": null, "expected_keywords": []}
+{"id": "q25", "answerable": false, "question": "Which airline ordered 150 Boeing 787 Dreamliners last Tuesday?", "expected_source_id": null, "expected_keywords": []}
+{"id": "q26", "answerable": false, "question": "What was the winning bid at the IPL 2027 mega auction?", "expected_source_id": null, "expected_keywords": []}
+{"id": "q27", "answerable": false, "question": "Which country banned lithium mining in Patagonia this week?", "expected_source_id": null, "expected_keywords": []}
+{"id": "q28", "answerable": false, "question": "What battery range does the new Tesla Roadster achieve in winter testing?", "expected_source_id": null, "expected_keywords": []}
+{"id": "q29", "answerable": false, "question": "Who was appointed CEO of Starbucks Europe yesterday?", "expected_source_id": null, "expected_keywords": []}
+{"id": "q30", "answerable": false, "question": "What earthquake magnitude struck Osaka on Monday morning?", "expected_source_id": null, "expected_keywords": []}

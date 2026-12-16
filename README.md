@@ -1,20 +1,26 @@
 # Personal News Digest Agent
 
-A full-stack personal news ingestion, LangGraph verification & HITL, hybrid Archive RAG, story clustering, FastMCP, and multi-channel delivery system.
+[![CI](https://github.com/Manthan-Kansagara/news-digest-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Manthan-Kansagara/news-digest-agent/actions/workflows/ci.yml)
+[![Daily Digest](https://github.com/Manthan-Kansagara/news-digest-agent/actions/workflows/digest.yml/badge.svg)](https://github.com/Manthan-Kansagara/news-digest-agent/actions/workflows/digest.yml)
 
-## Features
+A full-stack personal news briefing app that turns your chosen websites and feeds into verified daily summaries delivered by Email and Telegram, with flexible lookback windows (`24h`, `2d`, `1w`, `1m`), searchable archive Q&A, quality telemetry, and an MCP interface.
 
-- **Conditional HTTP fetching & failure backoff:** Uses `ETag` and `Last-Modified` (`If-None-Match` / `If-Modified-Since`), per-source error isolation, and exponential backoff for failing feeds.
-- **SSRF-safe feed discovery:** Validates user-supplied URLs (`http`/`https` only, blocks private/loopback/link-local/metadata IP ranges, unwraps public NAT64 IPv6 prefixes safely, re-checks every redirect), discovers `<link rel="alternate">` feeds, and previews the latest 3 titles.
-- **Multi-stage extraction:** Uses `trafilatura` behind an `Extractor` interface, falling back to RSS `<content>`/`<summary>` text and then title-and-link only.
-- **Strict deduplication:** Deduplicates by `(source_id, guid)`, canonical URL, and SHA-256 content hash, plus `digest_items` and `deliveries.idempotency_key` tracking.
-- **LangGraph summarize-verify-retry & HITL approvals:**
-  - `summarize -> verify (LLM faithfulness judge) -> (pass | retry once with summary_v2 | extractive fallback)`
-  - LangGraph `interrupt()` approvals for bot-added sources (`pending_approval`) and optional pre-send digest confirmation (`require_digest_approval`).
-- **Embeddings, story grouping & personalization:** Embeds `title + first paragraph` (`text-embedding-3-small` / `pgvector`), merges matching stories into clusters (`Also covered by: ...`), updates per-source and per-topic weights from 👍/👎 feedback, and explains every selection (`Why this item`).
-- **Hybrid Archive Q&A (RAG):** `POST /ask` and Telegram `/ask <question>` combine `pgvector` + PostgreSQL full-text search via Reciprocal Rank Fusion (RRF), returning answers with citations or abstaining cleanly when evidence is missing.
-- **FastMCP Server:** Exposes `list_sources`, `get_today_digest`, `search_articles`, and `ask_archive_question`, plus approval-gated `add_source` and `pause_source` (returning `403` without a valid `approval_reference`).
-- **Weekly roll-ups, Langfuse & Telegram/Email:** 7-day top-stories roll-up (`--weekly` / `POST /digests/weekly`), Langfuse tracing (`LANGFUSE_BASE_URL`), Resend email, and Telegram webhook bot.
+## Features Built
+
+- **News Feed Sources & Safety:** Subscribe by pasting a website or feed URL. Validates URLs against private/internal IPs (SSRF protection), previews 3 recent headlines before adding, supports conditional HTTP (`ETag` / `Last-Modified`), tracks source failures with backoff, and includes a `robots.txt`-aware public webpage/sitemap fallback (with optional CSS section rule) for sites without RSS feeds.
+- **Verified AI Summaries:** Uses a LangGraph `summarize -> verify -> retry -> original-excerpt fallback` workflow with content-hash deduplication and per-run cost caps (`MAX_RUN_COST_USD`) so claims stay faithful to the source text.
+- **Duration Windows & Daily Scheduling:** Configure your preferred daily digest time, timezone, and daily feed cutoff (`24h`, `2 days`, `1 week`, `1 month`, or all unsent) directly in **Settings**, or trigger instant `24 Hours`, `2 Days`, `1 Week`, and `1 Month` archive roll-ups from **Digests**.
+- **Story Clustering & Personalization:** Embeds articles (`text-embedding-3-small` / `pgvector`), groups duplicate coverage across publications (`Also covered by`), re-ranks based on 👍/👎 ratings, and displays why each item was selected.
+- **Archive Q&A & Quality Telemetry:** Ask questions over your past news (`Ask Archive` web tab & Telegram `/ask`) with source citations and abstention when evidence is missing, plus inspect faithfulness, run cost, and source reliability charts in the **Quality** tab.
+- **Email, Group Broadcast & Telegram Bot:** Delivers via Resend or Gmail SMTP (`EMAIL_PROVIDER=gmail`), supports a comma-separated group broadcast list in **Settings**, supports optional pre-send digest approval, sends 3-day Telegram health alerts, and exposes interactive Telegram commands (`/start`, `/today`, `/digest 24h|2d|7d|30d`, `/week`, `/sources`, `/add`, `/pause`, `/ask`).
+- **Multi-User Auth & Light/Dark UI:** JWT + rotating `HttpOnly` refresh cookies, per-user isolation, account email/password management & account deletion, and a toggleable Light/Dark interface.
+- **FastMCP Server:** Exposes read tools (`list_sources`, `get_today_digest`, `search_articles`, `ask_archive_question`) and approval-gated write tools (`add_source`, `pause_source`).
+
+## Current Limitations & Future Work
+
+- **Resend sandbox single-recipient rule:** Resend's shared `onboarding@resend.dev` sender only delivers to your single verified Resend account email. To email multiple users or a broadcast list, verify a custom domain in Resend (`EMAIL_FROM`) or configure `EMAIL_PROVIDER=gmail` with an App Password.
+- **Public content only:** Paywalled, login-protected, or `robots.txt`-disallowed pages are not scraped or bypassed; websites without feeds fall back to public HTML links/sitemaps only when allowed.
+- **Future optional extensions (not yet built):** WhatsApp Cloud API delivery, Chrome browser extension, forwarded email newsletter ingestion, and an n8n workflow integration.
 
 ## Evaluation Results
 
@@ -72,10 +78,11 @@ uv run python -m newsdigest.mcp_server.server
 
 ```powershell
 uv run ruff check src tests scripts alembic
-uv run mypy src
+uv run mypy src scripts
 uv run pytest -v
 
 cd frontend
 npm run build
 npm test
+npx playwright test --reporter=list
 ```

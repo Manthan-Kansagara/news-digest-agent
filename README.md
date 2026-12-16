@@ -3,7 +3,7 @@
 [![CI](https://github.com/Manthan-Kansagara/news-digest-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/Manthan-Kansagara/news-digest-agent/actions/workflows/ci.yml)
 [![Daily Digest](https://github.com/Manthan-Kansagara/news-digest-agent/actions/workflows/digest.yml/badge.svg)](https://github.com/Manthan-Kansagara/news-digest-agent/actions/workflows/digest.yml)
 
-[Live API Health](https://news-digest-agent.onrender.com/health) · [GitHub Repository](https://github.com/Manthan-Kansagara/news-digest-agent)
+[Live Demo](https://news-digest-agent-nine.vercel.app/) · [Live API Health](https://news-digest-agent.onrender.com/health) · [GitHub Repository](https://github.com/Manthan-Kansagara/news-digest-agent)
 
 > **Live Demo Note:** The backend API is hosted on Render's free tier (`https://news-digest-agent.onrender.com`), which spins down when idle and takes roughly **50–60 seconds to wake up** on the first request.
 

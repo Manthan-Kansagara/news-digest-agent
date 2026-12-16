@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://your-api.onrender.com/:path*"
+      "destination": "https://news-digest-agent.onrender.com/:path*"
     },
     {
       "source": "/(.*)",

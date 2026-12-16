@@ -131,7 +131,7 @@ export function App() {
       <header className="sticky top-0 z-30 border-b border-stone-200/90 bg-[#f7f4ec]/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#090b10]/80">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-300 bg-amber-50 text-amber-800 shadow-sm dark:border-amber-400/35 dark:bg-gradient-to-br dark:from-amber-400/20 dark:to-orange-500/10 dark:text-amber-300 dark:shadow-glow">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-300 bg-amber-100 text-amber-900 shadow-sm dark:border-amber-400/40 dark:bg-[#241c10] dark:text-amber-300 dark:shadow-glow">
               <Newspaper className="h-5 w-5" />
             </span>
             <div>

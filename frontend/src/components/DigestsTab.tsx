@@ -178,7 +178,7 @@ export function DigestsTab({
                   onClick={() => setSelectedId(d.id)}
                   className={`w-full rounded-xl border px-3.5 py-3 text-left transition ${
                     selected
-                      ? "border-amber-500/70 bg-amber-50 text-stone-950 shadow-sm dark:border-amber-400/45 dark:bg-gradient-to-r dark:from-amber-400/15 dark:via-amber-500/5 dark:to-transparent dark:text-zinc-50"
+                      ? "border-amber-500/80 bg-amber-100 text-stone-950 shadow-sm dark:border-amber-400/50 dark:bg-[#211b13] dark:text-zinc-50"
                       : "border-stone-200/80 bg-stone-50/70 text-stone-700 hover:border-stone-300 hover:bg-stone-100 dark:border-white/5 dark:bg-white/[0.02] dark:text-zinc-300 dark:hover:border-white/15 dark:hover:bg-white/[0.05]"
                   }`}
                 >
@@ -186,7 +186,7 @@ export function DigestsTab({
                     <span className="text-sm font-semibold">
                       Digest #{d.id} {formatDigestTypeLabel(d.digest_type)}
                     </span>
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[11px] font-medium text-amber-900 dark:bg-white/[0.06] dark:text-amber-300">
+                    <span className="rounded-full bg-amber-200/80 px-2 py-0.5 font-mono text-[11px] font-medium text-amber-950 dark:bg-amber-400/15 dark:text-amber-300">
                       {d.item_count} items
                     </span>
                   </div>

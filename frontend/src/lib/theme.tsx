@@ -28,24 +28,38 @@ function readInitialTheme(): Theme {
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
 }
 
+function applyTheme(next: Theme): void {
+  if (typeof document === "undefined") return;
+  document.documentElement.classList.toggle("dark", next === "dark");
+  document.documentElement.style.colorScheme = next;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, next);
+  } catch {
+    // ignore
+  }
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(readInitialTheme);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("dark", theme === "dark");
-    try {
-      window.localStorage.setItem(STORAGE_KEY, theme);
-    } catch {
-      // ignore
-    }
+    applyTheme(theme);
   }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((prev) => {
+      const next: Theme = prev === "dark" ? "light" : "dark";
+      applyTheme(next);
+      return next;
+    });
+  };
 
   return (
     <ThemeContext.Provider
       value={{
         theme,
         isDark: theme === "dark",
-        toggleTheme: () => setTheme((t) => (t === "dark" ? "light" : "dark")),
+        toggleTheme,
       }}
     >
       {children}

@@ -26,6 +26,11 @@ export default defineConfig({
       url: baseUrl,
       reuseExistingServer: !process.env.CI,
       timeout: 30000,
+      env: {
+        ...process.env,
+        VITE_API_PROXY_TARGET: `http://127.0.0.1:${apiPort}`,
+        E2E_API_PORT: apiPort,
+      },
     },
   ],
 });

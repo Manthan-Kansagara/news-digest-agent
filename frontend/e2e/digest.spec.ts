@@ -6,9 +6,14 @@ test("register, persist session across reload, add source with preview, run now,
   const uniqueEmail = `e2e_${Date.now()}@example.com`;
   await page.goto("/");
 
-  // 0a. Theme toggle switches between dark and light cleanly
+  // 0a. Theme toggle switches between dark and light cleanly (CSS + class + computed bg)
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(9, 11, 16)");
+
   await page.getByRole("button", { name: /switch to light mode/i }).click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(247, 244, 236)");
+
   await page.getByRole("button", { name: /switch to dark mode/i }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
 
@@ -43,6 +48,24 @@ test("register, persist session across reload, add source with preview, run now,
   await page.getByRole("button", { name: /run digest now/i }).click();
   await expect(page.getByText(/python 3\.12 speeds up loops/i).first()).toBeVisible();
   await expect(page.getByText(/ai-generated summary/i).first()).toBeVisible();
+
+  // 3b. Active digest card & header icon have crisp dark surface in dark mode and light surface in light mode
+  const activeDigestBtn = page.locator("button", { hasText: "Digest #1" }).first();
+  await expect(activeDigestBtn).toHaveCSS("background-color", "rgb(33, 27, 19)");
+  await expect(page.locator("header span").first()).toHaveCSS("background-color", "rgb(36, 28, 16)");
+  if (process.env.E2E_SCREENSHOT_DIR) {
+    await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/ui-dark.png`, fullPage: false });
+  }
+
+  await page.getByRole("button", { name: /switch to light mode/i }).click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  await expect(activeDigestBtn).toHaveCSS("background-color", "rgb(254, 243, 199)");
+  await expect(page.locator("header span").first()).toHaveCSS("background-color", "rgb(254, 243, 199)");
+  if (process.env.E2E_SCREENSHOT_DIR) {
+    await page.screenshot({ path: `${process.env.E2E_SCREENSHOT_DIR}/ui-light.png`, fullPage: false });
+  }
+  await page.getByRole("button", { name: /switch to dark mode/i }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
 
   // 4. Duration roll-up buttons work in Digests tab
   await page.getByRole("button", { name: /2 days/i }).click();

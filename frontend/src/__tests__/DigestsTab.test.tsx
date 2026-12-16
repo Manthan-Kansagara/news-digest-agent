@@ -45,8 +45,6 @@ describe("DigestsTab", () => {
             created_at: "2026-12-15T01:00:00Z",
           },
         ]}
-        onRunNow={vi.fn().mockResolvedValue(undefined)}
-        running={false}
       />
     );
 

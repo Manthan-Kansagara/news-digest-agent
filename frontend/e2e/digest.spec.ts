@@ -6,6 +6,12 @@ test("register, persist session across reload, add source with preview, run now,
   const uniqueEmail = `e2e_${Date.now()}@example.com`;
   await page.goto("/");
 
+  // 0a. Theme toggle switches between dark and light cleanly
+  await page.getByRole("button", { name: /switch to light mode/i }).click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  await page.getByRole("button", { name: /switch to dark mode/i }).click();
+  await expect(page.locator("html")).toHaveClass(/dark/);
+
   // 0. Invalid credentials show readable message (never [object Object])
   await page.getByLabel("Email").fill("nobody@example.com");
   await page.getByLabel("Password").fill("Password123!");
@@ -53,5 +59,5 @@ test("register, persist session across reload, add source with preview, run now,
   await page.getByLabel(/daily news feed duration/i).selectOption("24");
   await page.getByRole("button", { name: /save settings/i }).click();
   await expect(page.getByText(/settings saved\./i)).toBeVisible();
-  await expect(page.getByText(/08:00 \(Asia\/Kolkata\)/i)).toBeVisible();
+  await expect(page.getByText(/automated daily run active for 08:00 \(Asia\/Kolkata\)/i)).toBeVisible();
 });

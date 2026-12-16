@@ -1,3 +1,54 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #f7f4ec;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -15%, rgba(217, 119, 6, 0.1), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 85% 15%, rgba(234, 88, 12, 0.06), transparent 65%),
+      linear-gradient(to right, rgba(28, 25, 23, 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(28, 25, 23, 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    background-attachment: fixed;
+    color-scheme: light;
+  }
+
+  html.dark body {
+    background-color: #090b10;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -15%, rgba(245, 158, 11, 0.14), transparent 70%),
+      radial-gradient(ellipse 60% 40% at 85% 15%, rgba(249, 115, 22, 0.08), transparent 65%),
+      linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+    background-attachment: fixed;
+    color-scheme: dark;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #ede8dc;
+}
+::-webkit-scrollbar-thumb {
+  background: #c7bfb0;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a89f8f;
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: #0c0f16;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: #232a3b;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #36415c;
+}

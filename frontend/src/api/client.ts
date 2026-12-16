@@ -11,6 +11,7 @@ export interface UserProfile {
   daily_lookback_hours?: number | null;
   auto_schedule_enabled?: boolean;
   last_scheduled_digest_date?: string | null;
+  extra_email_recipients?: string[];
   topic_weights?: Record<string, number>;
   telegram_linked: boolean;
   telegram_link_token: string | null;

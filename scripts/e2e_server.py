@@ -1,6 +1,7 @@
 """Deterministic local server for Playwright E2E tests (no real LLM/network calls)."""
 
 import json
+import os
 import socket
 import tempfile
 from dataclasses import dataclass, field
@@ -83,11 +84,13 @@ def main() -> None:
     engine = build_engine(db_url)
     init_db(engine)
 
+    e2e_port = int(os.getenv("E2E_API_PORT", "8000"))
+    web_port = int(os.getenv("E2E_WEB_PORT", "5173"))
     Settings.model_config["env_file"] = None
     settings = Settings(
         database_url=db_url,
         jwt_secret_key="e2e-test-jwt-secret-key-with-at-least-32-chars",
-        cors_origins="http://127.0.0.1:5173,http://localhost:5173",
+        cors_origins=f"http://127.0.0.1:{web_port},http://localhost:{web_port}",
         llm_api_key="",
         resend_api_key="",
         langfuse_public_key="",
@@ -124,7 +127,7 @@ def main() -> None:
 
         with httpx.Client() as http_client:
             app.state.http_client = http_client
-            uvicorn.run(app, host="127.0.0.1", port=8000, log_level="warning")
+            uvicorn.run(app, host="127.0.0.1", port=e2e_port, log_level="warning")
 
 
 if __name__ == "__main__":

@@ -40,11 +40,18 @@ describe("SettingsTab", () => {
     const timeInput = screen.getByLabelText(/daily digest time/i);
     await user.clear(timeInput);
     await user.type(timeInput, "08:00");
+    const extraInput = screen.getByLabelText(/additional email recipients/i);
+    await user.type(extraInput, "a@example.com, b@example.com");
+
     await user.click(screen.getByRole("button", { name: /save settings/i }));
 
     await waitFor(() => {
       expect(updateSettingsSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ digest_time: "08:00", daily_lookback_hours: 48 })
+        expect.objectContaining({
+          digest_time: "08:00",
+          daily_lookback_hours: 48,
+          extra_email_recipients: ["a@example.com", "b@example.com"],
+        })
       );
     });
 

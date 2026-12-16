@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Pause, Play, Trash2 } from "lucide-react";
+import { Globe, Pause, Play, Radio, Rss, Trash2 } from "lucide-react";
 import { api, type SourceItem, type SourcePreview } from "../api/client";
 import { Badge, Button, Card, Input } from "./ui/primitives";
 
@@ -92,11 +92,17 @@ export function SourcesTab({
 
   return (
     <div className="space-y-6">
-      <Card>
-        <h2 className="text-base font-semibold">Add a News Source</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Paste any website or RSS/Atom URL. If a site has no RSS feed, we automatically check
-          robots.txt and fall back to sitemap or article-link scraping (or your CSS selector).
+      <Card className="relative overflow-hidden">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-amber-500/50 to-transparent" />
+        <div className="flex items-center gap-2.5">
+          <Radio className="h-4 w-4 text-amber-700 dark:text-amber-400" />
+          <h2 className="font-serif text-2xl tracking-tight text-stone-900 dark:text-zinc-50">
+            Add a News Source
+          </h2>
+        </div>
+        <p className="mt-1 text-sm text-stone-600 dark:text-zinc-400">
+          Paste any news website, blog, or publication link below. We automatically find its latest
+          articles and let you preview 3 headlines before adding it to your daily briefing.
         </p>
 
         <form onSubmit={handlePreview} className="mt-4 space-y-2.5">
@@ -113,24 +119,31 @@ export function SourcesTab({
             </Button>
           </div>
           <Input
-            aria-label="Optional CSS selector for non-RSS sites"
-            placeholder="Optional CSS selector (e.g. article h2 a) for sites without RSS"
+            aria-label="Optional page section rule"
+            placeholder="Optional: specific section rule (only needed if a site layout looks unusual)"
             value={selectorInput}
             onChange={(e) => setSelectorInput(e.target.value)}
+            className="text-xs"
           />
         </form>
 
         {error && (
-          <p role="alert" className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p
+            role="alert"
+            className="mt-3 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800 dark:border-rose-500/35 dark:bg-rose-500/10 dark:text-rose-200"
+          >
             {error}
           </p>
         )}
 
         {preview && (
-          <div className="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4">
+          <div className="mt-5 rounded-xl border border-amber-300 bg-amber-50/50 p-4 dark:border-amber-400/30 dark:bg-[#0b0e16]/90">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
               <div className="flex-1">
-                <label className="mb-1 block text-xs font-medium text-slate-700" htmlFor="src-name">
+                <label
+                  className="mb-1.5 block text-xs font-medium text-stone-700 dark:text-zinc-300"
+                  htmlFor="src-name"
+                >
                   Source Name
                 </label>
                 <Input
@@ -138,11 +151,13 @@ export function SourcesTab({
                   value={customName}
                   onChange={(e) => setCustomName(e.target.value)}
                 />
-                <div className="mt-1 flex flex-wrap items-center gap-2">
+                <div className="mt-2 flex flex-wrap items-center gap-2">
                   <Badge tone={preview.source_type === "web" ? "amber" : "green"}>
-                    {preview.source_type === "web" ? "Web Scrape (robots.txt OK)" : "RSS / Atom"}
+                    {preview.source_type === "web" ? "Website Articles" : "Live News Feed"}
                   </Badge>
-                  <p className="text-xs text-slate-500">Target: {preview.feed_url}</p>
+                  <p className="font-mono text-xs text-stone-600 dark:text-zinc-400">
+                    {preview.feed_url}
+                  </p>
                 </div>
               </div>
               <div className="flex gap-2">
@@ -155,13 +170,15 @@ export function SourcesTab({
               </div>
             </div>
 
-            <div className="mt-3">
-              <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+            <div className="mt-4 border-t border-stone-200 pt-3 dark:border-white/10">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-widest text-stone-500 dark:text-zinc-400">
                 Latest 3 headlines
               </p>
-              <ul className="mt-1.5 list-disc space-y-1 pl-5 text-sm text-slate-700">
+              <ul className="mt-2 space-y-1.5 pl-4 text-sm text-stone-800 dark:text-zinc-200">
                 {preview.latest_titles.map((title) => (
-                  <li key={title}>{title}</li>
+                  <li key={title} className="list-disc marker:text-amber-600 dark:marker:text-amber-400">
+                    {title}
+                  </li>
                 ))}
               </ul>
             </div>
@@ -170,33 +187,47 @@ export function SourcesTab({
       </Card>
 
       <Card>
-        <h2 className="text-base font-semibold">Your Sources ({sources.length})</h2>
+        <div className="flex items-center justify-between">
+          <h2 className="font-serif text-2xl tracking-tight text-stone-900 dark:text-zinc-50">
+            Your Sources ({sources.length})
+          </h2>
+        </div>
+
         {sources.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-500">No sources yet. Add one above to get started.</p>
+          <p className="mt-3 text-sm text-stone-500 dark:text-zinc-400">
+            No sources yet. Add one above to get started.
+          </p>
         ) : (
-          <div className="mt-4 divide-y divide-slate-200">
+          <div className="mt-4 divide-y divide-stone-200 dark:divide-white/10">
             {sources.map((src) => (
               <div
                 key={src.id}
-                className="flex flex-col justify-between gap-3 py-3 sm:flex-row sm:items-center"
+                className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
               >
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-slate-900">{src.name}</span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {src.type === "web" ? (
+                      <Globe className="h-3.5 w-3.5 text-amber-700 dark:text-amber-300" />
+                    ) : (
+                      <Rss className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
+                    )}
+                    <span className="font-semibold text-stone-900 dark:text-zinc-100">
+                      {src.name}
+                    </span>
                     <Badge tone={statusTone(src.status)}>{src.status}</Badge>
-                    {src.type === "web" && <Badge tone="slate">Web Scrape</Badge>}
+                    {src.type === "web" && <Badge tone="slate">Website</Badge>}
                     {src.consecutive_failures > 0 && (
-                      <span className="text-xs text-red-600">
+                      <span className="font-mono text-xs font-medium text-rose-700 dark:text-rose-300">
                         {src.consecutive_failures} failures
                       </span>
                     )}
                   </div>
-                  <p className="truncate text-xs text-slate-500">
+                  <p className="mt-1 truncate font-mono text-xs text-stone-600 dark:text-zinc-400">
                     {src.feed_url}
-                    {src.scrape_selector ? ` · selector: ${src.scrape_selector}` : ""}
+                    {src.scrape_selector ? ` · rule: ${src.scrape_selector}` : ""}
                   </p>
                   {src.last_checked_at && (
-                    <p className="text-xs text-slate-400">
+                    <p className="mt-0.5 text-xs text-stone-500 dark:text-zinc-500">
                       Last checked: {new Date(src.last_checked_at).toLocaleString()}
                     </p>
                   )}
@@ -238,7 +269,7 @@ export function SourcesTab({
                     onClick={() => handleDelete(src)}
                     aria-label={`Delete ${src.name}`}
                   >
-                    <Trash2 className="h-4 w-4 text-red-600" />
+                    <Trash2 className="h-4 w-4 text-rose-600 dark:text-rose-400" />
                   </Button>
                 </div>
               </div>

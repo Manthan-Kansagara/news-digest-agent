@@ -1,0 +1,50 @@
+name: Daily Digest
+
+on:
+  schedule:
+    # Runs every 30 minutes and evaluates each user's configured timezone + digest_time via --due-only
+    - cron: "0,30 * * * *"
+  workflow_dispatch:
+
+jobs:
+  run-digest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: uv sync --frozen || uv sync
+
+      - name: Restore SQLite database state
+        uses: actions/cache/restore@v4
+        with:
+          path: newsdigest.db
+          key: newsdigest-db-${{ github.run_id }}
+          restore-keys: |
+            newsdigest-db-
+
+      - name: Run daily news digest
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL || 'sqlite:///./newsdigest.db' }}
+          LLM_PROVIDER: openai
+          LLM_MODEL: ${{ vars.LLM_MODEL || 'gpt-6-luna' }}
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          MAX_ARTICLES_PER_RUN: ${{ vars.MAX_ARTICLES_PER_RUN || '15' }}
+          EMAIL_PROVIDER: resend
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_FROM: ${{ vars.EMAIL_FROM || 'onboarding@resend.dev' }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: uv run python -m newsdigest.jobs.run_digest --due-only
+
+      - name: Save SQLite database state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: newsdigest.db
+          key: newsdigest-db-${{ github.run_id }}

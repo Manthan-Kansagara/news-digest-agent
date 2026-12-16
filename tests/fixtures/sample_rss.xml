@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<rss version="2.0">
+  <channel>
+    <title>Example Tech Feed</title>
+    <link>https://example.com/</link>
+    <description>Latest tech stories</description>
+    <item>
+      <title>Python 3.12 Improves Error Messages</title>
+      <link>https://example.com/articles/python-312?utm_source=rss</link>
+      <guid isPermaLink="false">item-101</guid>
+      <pubDate>Mon, 14 Dec 2026 09:00:00 GMT</pubDate>
+      <description>&lt;p&gt;Python 3.12 adds clearer syntax error hints and faster comprehensions for everyday scripts.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Blocked Site Story</title>
+      <link>https://example.com/articles/blocked-story</link>
+      <guid isPermaLink="false">item-102</guid>
+      <pubDate>Mon, 14 Dec 2026 08:00:00 GMT</pubDate>
+      <description>&lt;p&gt;This RSS summary has more than eighty characters so that the RSS fallback can extract clean text even when the full page returns HTTP 403.&lt;/p&gt;</description>
+    </item>
+  </channel>
+</rss>

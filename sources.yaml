@@ -1,0 +1,90 @@
+# Configured RSS/Atom feed sources.
+# 8 diverse feeds are enabled by default; set `enabled: true` on any other feed to include it.
+
+sources:
+  # --- Tech & Developer (enabled) ---
+  - name: Hacker News
+    url: https://news.ycombinator.com/rss
+    enabled: true
+  - name: Ars Technica
+    url: https://feeds.arstechnica.com/arstechnica/index
+    enabled: true
+  - name: TechCrunch
+    url: https://techcrunch.com/feed/
+    enabled: true
+  - name: Simon Willison
+    url: https://simonwillison.net/atom/everything/
+    enabled: true
+  - name: GitHub Blog
+    url: https://github.blog/feed/
+    enabled: true
+  - name: Cloudflare Blog
+    url: https://blog.cloudflare.com/rss/
+    enabled: true
+
+  # --- Business & Finance (enabled) ---
+  - name: CNBC Business
+    url: https://www.cnbc.com/id/10001147/device/rss/rss.html
+    enabled: true
+  - name: "Economic Times: Markets"
+    url: https://economictimes.indiatimes.com/markets/rssfeeds/1977021501.cms
+    enabled: true
+
+  # --- Additional sources from your list (enable anytime) ---
+  - name: The Pragmatic Engineer
+    url: https://newsletter.pragmaticengineer.com/feed
+    enabled: false
+  - name: InfoQ
+    url: https://feed.infoq.com/
+    enabled: false
+  - name: Stratechery
+    url: https://stratechery.com/feed/
+    enabled: false
+  - name: Financial Times
+    url: https://www.ft.com/rss/home/international
+    enabled: false
+  - name: Bloomberg Markets
+    url: https://feeds.bloomberg.com/markets/news.rss
+    enabled: false
+  - name: "The Economist - Finance & Economics"
+    url: https://www.economist.com/finance-and-economics/rss.xml
+    enabled: false
+  - name: The Verge
+    url: https://www.theverge.com/rss/index.xml
+    enabled: false
+  - name: Wired
+    url: https://www.wired.com/feed/rss
+    enabled: false
+  - name: MIT Technology Review
+    url: https://www.technologyreview.com/topnews.rss
+    enabled: false
+  - name: Techmeme
+    url: https://www.techmeme.com/feed.xml
+    enabled: false
+  - name: GitHub Changelog
+    url: https://github.blog/changelog/feed/
+    enabled: false
+  - name: Stack Overflow Blog
+    url: https://stackoverflow.blog/feed/
+    enabled: false
+  - name: Martin Fowler
+    url: https://martinfowler.com/feed.atom
+    enabled: false
+  - name: Lobsters
+    url: https://lobste.rs/rss
+    enabled: false
+  - name: CNBC Finance
+    url: https://www.cnbc.com/id/10000664/device/rss/rss.html
+    enabled: false
+  - name: CNBC Market Insider
+    url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20409666
+    enabled: false
+  - name: "Economic Times: Stocks"
+    url: https://economictimes.indiatimes.com/markets/stocks/rssfeeds/2146842.cms
+    enabled: false
+  - name: "Business Standard: Markets"
+    url: https://www.business-standard.com/rss/markets-106.rss
+    enabled: false
+  - name: "Mint: Markets"
+    url: https://www.livemint.com/rss/markets
+    enabled: false

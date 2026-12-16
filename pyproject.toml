@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "news-digest-agent"
+version = "0.1.0"
+description = "Personal news digest agent with idempotent ingestion, LangGraph verification, story clustering, and multi-channel delivery."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.14.0",
+    "argon2-cffi>=23.1.0",
+    "email-validator>=2.2.0",
+    "fastapi>=0.115.0",
+    "fastmcp>=2.0.0",
+    "feedparser>=6.0.11",
+    "httpx>=0.27.2",
+    "langfuse>=3.0.0",
+    "langgraph>=0.3.0",
+    "newspaper4k>=0.9.3",
+    "numpy>=2.0.0",
+    "openai>=1.55.0",
+    "pgvector>=0.3.6",
+    "psycopg[binary]>=3.2.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.5.0",
+    "pyjwt>=2.9.0",
+    "pyyaml>=6.0.2",
+    "resend>=2.4.0",
+    "sqlalchemy>=2.0.35",
+    "trafilatura>=1.12.2",
+    "uvicorn[standard]>=0.32.0",
+]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.11.2",
+    "pytest>=8.3.3",
+    "pytest-asyncio>=0.24.0",
+    "respx>=0.21.1",
+    "ruff>=0.6.9",
+    "types-PyYAML>=6.0.12.20240917",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Cookie"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["newsdigest"]
+
+[[tool.mypy.overrides]]
+module = ["feedparser.*", "trafilatura.*", "newspaper.*", "resend.*", "pgvector.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

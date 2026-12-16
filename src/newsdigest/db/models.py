@@ -86,6 +86,9 @@ class User(TimestampMixin, Base):
     last_scheduled_digest_date: Mapped[str | None] = mapped_column(
         String(10), nullable=True, default=None
     )
+    extra_email_recipients: Mapped[list[str]] = mapped_column(
+        JSON, default=list, nullable=False
+    )
     topic_weights: Mapped[dict[str, float]] = mapped_column(JSON, default=dict, nullable=False)
     telegram_chat_id: Mapped[str | None] = mapped_column(
         String(64), unique=True, nullable=True, index=True

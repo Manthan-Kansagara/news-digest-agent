@@ -35,10 +35,12 @@ jobs:
           LLM_MODEL: ${{ vars.LLM_MODEL || 'gpt-6-luna' }}
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           MAX_ARTICLES_PER_RUN: ${{ vars.MAX_ARTICLES_PER_RUN || '15' }}
-          EMAIL_PROVIDER: resend
+          EMAIL_PROVIDER: ${{ vars.EMAIL_PROVIDER || 'resend' }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           EMAIL_FROM: ${{ vars.EMAIL_FROM || 'onboarding@resend.dev' }}
-          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO || vars.EMAIL_TO }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: uv run python -m newsdigest.jobs.run_digest --due-only
 

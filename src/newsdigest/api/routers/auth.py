@@ -47,6 +47,7 @@ def to_user_profile(user: User) -> UserProfile:
         daily_lookback_hours=user.daily_lookback_hours,
         auto_schedule_enabled=user.auto_schedule_enabled,
         last_scheduled_digest_date=user.last_scheduled_digest_date,
+        extra_email_recipients=list(user.extra_email_recipients or []),
         topic_weights=dict(user.topic_weights or {}),
         telegram_linked=user.telegram_chat_id is not None,
         telegram_link_token=user.telegram_link_token,

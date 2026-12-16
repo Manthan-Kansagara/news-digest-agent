@@ -42,6 +42,10 @@ class Settings(BaseSettings):
     resend_api_key: str = ""
     email_from: str = "onboarding@resend.dev"
     email_to: str = ""
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = Field(default=465, ge=1, le=65535)
+    smtp_username: str = ""
+    smtp_password: str = ""
 
         # Auth & API security
     jwt_secret_key: str = "dev-insecure-secret-change-me"

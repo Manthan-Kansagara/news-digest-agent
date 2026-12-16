@@ -28,7 +28,8 @@ from newsdigest.db.models import (
 )
 from newsdigest.db.session import build_engine, create_session_factory, init_db, session_scope
 from newsdigest.delivery.base import Deliverer
-from newsdigest.delivery.email_resend import ResendEmailDeliverer
+from newsdigest.delivery.email_resend import ResendEmailDeliverer, parse_recipient_list
+from newsdigest.delivery.email_smtp import SMTPDeliverer
 from newsdigest.delivery.telegram import TelegramDeliverer
 from newsdigest.extraction.base import Extractor
 from newsdigest.extraction.fallback import extract_with_fallback
@@ -399,6 +400,21 @@ def _deliver_channel(
     return result.status
 
 
+def resolve_email_recipients(user: User, settings: Settings) -> list[str]:
+    """Combine primary recipient (EMAIL_TO override or user.email) and extra broadcast list."""
+    raw_primary = settings.email_to.strip() if settings.email_to.strip() else user.email
+    combined = [*parse_recipient_list(raw_primary), *(user.extra_email_recipients or [])]
+    seen: set[str] = set()
+    recipients: list[str] = []
+    for addr in combined:
+        cleaned = addr.strip()
+        low = cleaned.lower()
+        if cleaned and not low.endswith("@localhost") and low not in seen:
+            seen.add(low)
+            recipients.append(cleaned)
+    return recipients
+
+
 def deliver_digest_for_user(
     session: Session,
     user: User,
@@ -410,24 +426,46 @@ def deliver_digest_for_user(
 ) -> str:
     """Send a digest across all enabled channels for a user and update digest.status."""
     channel_statuses: list[str] = []
+    recipients = resolve_email_recipients(user, settings)
+    recipient_str = ",".join(recipients)
+
     if deliverer is not None:
-        recipient = settings.email_to or user.email
+        target = recipient_str or (settings.email_to or user.email)
         channel_statuses.append(
             _deliver_channel(
-                session, user, digest, payload, deliverer.channel, recipient, deliverer
+                session, user, digest, payload, deliverer.channel, target, deliverer
             )
         )
     else:
-        if user.email_enabled:
-            recipient = settings.email_to or user.email
-            if recipient and not recipient.endswith("@localhost") and settings.resend_api_key:
+        if user.email_enabled and recipient_str:
+            provider_name = settings.email_provider.strip().lower()
+            email_deliv: Deliverer | None = None
+            if (
+                provider_name in ("smtp", "gmail")
+                and settings.smtp_username.strip()
+                and settings.smtp_password.strip()
+            ):
+                custom_sender = (
+                    settings.email_from
+                    if settings.email_from != "onboarding@resend.dev"
+                    else ""
+                )
+                email_deliv = SMTPDeliverer(
+                    host=settings.smtp_host,
+                    port=settings.smtp_port,
+                    username=settings.smtp_username,
+                    password=settings.smtp_password,
+                    sender=custom_sender,
+                )
+            elif settings.resend_api_key.strip():
                 email_deliv = ResendEmailDeliverer(
                     api_key=settings.resend_api_key,
                     sender=settings.email_from,
                 )
+            if email_deliv is not None:
                 channel_statuses.append(
                     _deliver_channel(
-                        session, user, digest, payload, "email", recipient, email_deliv
+                        session, user, digest, payload, "email", recipient_str, email_deliv
                     )
                 )
         if user.telegram_enabled and user.telegram_chat_id and settings.telegram_bot_token:

@@ -17,8 +17,11 @@ from newsdigest.api.main import create_app
 from newsdigest.bot.telegram_handlers import process_telegram_update
 from newsdigest.config import Settings
 from newsdigest.db.models import Article, Base, Source, Summary, User, utc_now
-from newsdigest.jobs.run_digest import is_user_due, run
+from newsdigest.delivery.email_resend import ResendEmailDeliverer, parse_recipient_list
+from newsdigest.delivery.email_smtp import SMTPDeliverer
+from newsdigest.jobs.run_digest import is_user_due, resolve_email_recipients, run
 from newsdigest.llm.client import LLMClient
+from newsdigest.pipeline.compose import DigestPayload
 
 
 def _public_resolver(host: str, port: int, **_: object) -> list[object]:
@@ -344,3 +347,103 @@ def test_is_user_due_and_targeted_scheduled_run() -> None:
                 # Re-checking at same day returns due=False
                 due_again, _ = is_user_due(u, now_utc=datetime(2026, 12, 16, 4, 0, tzinfo=UTC))
                 assert due_again is False
+
+
+def test_broadcast_extra_recipients_resend_strip_and_smtp(monkeypatch: Any) -> None:
+    sf = _fk_session_factory()
+    client, _, _ = _make_app_client(sf)
+
+    reg = client.post(
+        "/auth/register",
+        json={"email": "lead@example.com", "password": "Password123!"},
+    )
+    hdr = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    # Invalid extra email returns 422
+    bad = client.patch(
+        "/settings",
+        headers=hdr,
+        json={"extra_email_recipients": ["not-an-email"]},
+    )
+    assert bad.status_code == 422
+
+    # Valid extra emails deduplicate and strip primary address
+    ok = client.patch(
+        "/settings",
+        headers=hdr,
+        json={
+            "extra_email_recipients": [
+                "lead@example.com",
+                "FriendOne@Example.com",
+                "friendtwo@example.com",
+                "friendone@example.com",
+            ]
+        },
+    )
+    assert ok.status_code == 200
+    assert ok.json()["extra_email_recipients"] == [
+        "friendone@example.com",
+        "friendtwo@example.com",
+    ]
+
+    with sf() as s:
+        u = s.scalar(select(User).where(User.email == "lead@example.com"))
+        assert u is not None
+        assert resolve_email_recipients(u, Settings()) == [
+            "lead@example.com",
+            "friendone@example.com",
+            "friendtwo@example.com",
+        ]
+
+    # ResendEmailDeliverer strips newline in API key and sends to full parsed recipient list
+    captured_params: dict[str, Any] = {}
+
+    def _fake_send(params: Any, options: Any = None) -> dict[str, str]:
+        _ = options
+        captured_params.update(params)
+        return {"id": "resend-multi-1"}
+
+    monkeypatch.setattr("newsdigest.delivery.email_resend.resend.Emails.send", _fake_send)
+    deliv = ResendEmailDeliverer(api_key="re_test_key\n", sender="digest@example.com\n")
+    assert deliv.api_key == "re_test_key"
+    payload = DigestPayload(
+        digest_id=1,
+        subject="Daily News",
+        text_body="Hello",
+        html_body="<p>Hello</p>",
+        items=[],
+    )
+    res = deliv.send(payload, "lead@example.com, friendone@example.com", "k1")
+    assert res.status == "sent"
+    assert captured_params["to"] == ["lead@example.com", "friendone@example.com"]
+    assert parse_recipient_list("a@x.com; A@x.com, b@y.com") == ["a@x.com", "b@y.com"]
+
+    # SMTPDeliverer formats To header with multiple recipients cleanly
+    sent_msgs: list[Any] = []
+
+    class _FakeSMTP:
+        def __init__(self, host: str, port: int, timeout: int = 20) -> None:
+            _ = (host, port, timeout)
+
+        def __enter__(self) -> "_FakeSMTP":
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def login(self, user: str, pwd: str) -> None:
+            _ = (user, pwd)
+
+        def send_message(self, msg: Any) -> None:
+            sent_msgs.append(msg)
+
+    monkeypatch.setattr("newsdigest.delivery.email_smtp.smtplib.SMTP_SSL", _FakeSMTP)
+    smtp = SMTPDeliverer(
+        host="smtp.gmail.com",
+        port=465,
+        username="me@gmail.com",
+        password="app-password\n",
+    )
+    smtp_res = smtp.send(payload, "lead@example.com,friendone@example.com", "k2")
+    assert smtp_res.status == "sent"
+    assert sent_msgs[0]["To"] == "lead@example.com, friendone@example.com"

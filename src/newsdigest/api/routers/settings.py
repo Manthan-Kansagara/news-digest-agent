@@ -66,6 +66,16 @@ def update_settings_route(
         )
     if payload.auto_schedule_enabled is not None:
         current_user.auto_schedule_enabled = payload.auto_schedule_enabled
+    if payload.extra_email_recipients is not None:
+        primary_low = current_user.email.strip().lower()
+        seen: set[str] = {primary_low}
+        normalized_extras: list[str] = []
+        for raw_addr in payload.extra_email_recipients:
+            addr = str(raw_addr).strip().lower()
+            if addr and addr not in seen:
+                seen.add(addr)
+                normalized_extras.append(addr)
+        current_user.extra_email_recipients = normalized_extras
 
     db.flush()
     return to_user_profile(current_user)

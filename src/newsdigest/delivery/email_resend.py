@@ -1,4 +1,4 @@
-"""Email delivery via Resend HTTPS API."""
+"""Email delivery via Resend HTTPS API (supports single or multi-recipient lists)."""
 
 import logging
 
@@ -11,18 +11,33 @@ from newsdigest.pipeline.compose import DigestPayload
 logger = logging.getLogger(__name__)
 
 
+def parse_recipient_list(recipient: str) -> list[str]:
+    """Split comma/semicolon-separated emails, strip whitespace, and preserve order."""
+    seen: set[str] = set()
+    cleaned: list[str] = []
+    for part in recipient.replace(";", ",").split(","):
+        addr = part.strip()
+        low = addr.lower()
+        if addr and low not in seen:
+            seen.add(low)
+            cleaned.append(addr)
+    return cleaned
+
+
 class ResendEmailDeliverer:
     """Sends digest emails through Resend with idempotency keys."""
 
     channel = "email"
 
     def __init__(self, api_key: str, sender: str) -> None:
-        if not api_key:
+        clean_key = api_key.strip()
+        clean_sender = sender.strip()
+        if not clean_key:
             raise ValueError("RESEND_API_KEY must be set to send email")
-        if not sender:
+        if not clean_sender:
             raise ValueError("EMAIL_FROM must be set to send email")
-        self.api_key = api_key
-        self.sender = sender
+        self.api_key = clean_key
+        self.sender = clean_sender
 
     def send(
         self,
@@ -30,13 +45,14 @@ class ResendEmailDeliverer:
         recipient: str,
         idempotency_key: str,
     ) -> DeliveryResult:
-        if not recipient:
+        recipients = parse_recipient_list(recipient)
+        if not recipients:
             return DeliveryResult(status="failed", error="EMAIL_TO is empty")
 
         resend.api_key = self.api_key
         params: resend.Emails.SendParams = {
             "from": self.sender,
-            "to": [recipient],
+            "to": recipients,
             "subject": digest.subject,
             "text": digest.text_body,
             "html": digest.html_body,

@@ -28,6 +28,7 @@ class UserProfile(BaseModel):
     daily_lookback_hours: int | None = None
     auto_schedule_enabled: bool = True
     last_scheduled_digest_date: str | None = None
+    extra_email_recipients: list[str] = Field(default_factory=list)
     topic_weights: dict[str, float] = Field(default_factory=dict)
     telegram_linked: bool
     telegram_link_token: str | None = None
@@ -143,6 +144,7 @@ class SettingsUpdateRequest(BaseModel):
     require_digest_approval: bool | None = None
     daily_lookback_hours: int | None = Field(default=None, ge=0, le=2160)
     auto_schedule_enabled: bool | None = None
+    extra_email_recipients: list[EmailStr] | None = Field(default=None, max_length=20)
 
 
 class AccountUpdateRequest(BaseModel):

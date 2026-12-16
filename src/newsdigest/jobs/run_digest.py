@@ -193,9 +193,16 @@ def _fetch_and_store_articles(
     stats: RunStats,
     tracer: DigestTracer,
     url_resolver: ResolverFn = socket.getaddrinfo,
+    lookback_hours: int | None = None,
+    max_entries_per_source: int = 8,
 ) -> None:
     """Fetch eligible feeds (active or due failing sources) and store deduplicated articles."""
     now = utc_now()
+    cutoff = (
+        now - timedelta(hours=lookback_hours)
+        if lookback_hours is not None and lookback_hours > 0
+        else None
+    )
     sources = session.scalars(
         select(Source).where(
             Source.user_id == user_id,
@@ -258,7 +265,18 @@ def _fetch_and_store_articles(
         source.etag = feed_res.etag
         source.last_modified = feed_res.last_modified
 
+        new_for_source = 0
         for entry in feed_res.entries:
+            if new_for_source >= max_entries_per_source:
+                break
+            if cutoff is not None and entry.published_at is not None:
+                pub = (
+                    entry.published_at
+                    if entry.published_at.tzinfo is not None
+                    else entry.published_at.replace(tzinfo=UTC)
+                )
+                if pub < cutoff:
+                    continue
             stats.entries_seen += 1
             canon_url = canonicalize_url(entry.url)
 
@@ -327,6 +345,7 @@ def _fetch_and_store_articles(
             session.add(article)
             session.flush()
             stats.new_articles += 1
+            new_for_source += 1
 
 
 def _get_unsent_articles(
@@ -625,8 +644,11 @@ def _run_user_pipeline(
     """Execute ingestion, LangGraph summarization, clustering, ranking, and delivery."""
     stats = RunStats()
     run_started = datetime.now(UTC)
-    item_limit = limit_override if limit_override is not None else user.max_items
-    candidate_pool_limit = item_limit * 2 if embedder is not None else item_limit
+    requested_limit = limit_override if limit_override is not None else user.max_items
+    item_limit = min(requested_limit, settings.max_articles_per_run)
+    candidate_pool_limit = (
+        min(item_limit * 2, item_limit + 4) if embedder is not None else item_limit
+    )
 
     job_run = JobRun(user_id=user.id, started_at=run_started, status="running", stats={})
     session.add(job_run)
@@ -640,6 +662,9 @@ def _run_user_pipeline(
         trace_url = tracer.get_trace_url()
         if trace_url:
             logger.info("Langfuse trace: %s", trace_url)
+        effective_lookback = (
+            lookback_hours if lookback_hours is not None else user.daily_lookback_hours
+        )
         _fetch_and_store_articles(
             session=session,
             user_id=user.id,
@@ -649,11 +674,9 @@ def _run_user_pipeline(
             stats=stats,
             tracer=tracer,
             url_resolver=url_resolver,
+            lookback_hours=effective_lookback,
         )
 
-        effective_lookback = (
-            lookback_hours if lookback_hours is not None else user.daily_lookback_hours
-        )
         unsent_pairs = _get_unsent_articles(
             session,
             user_id=user.id,
